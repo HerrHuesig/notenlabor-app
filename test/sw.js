@@ -1,7 +1,7 @@
 // Offline-Start der Web-App. tools/webapp-bauen.js setzt KANAL und STAND ein.
 // Alle Seiten unter derselben Adresse teilen sich die Zwischenspeicher, deshalb nur eigene (PRE) anfassen.
 // Der Zeiger merkt sich den benutzten Stand. Er wechselt erst, wenn der Nutzer eine neue Version übernimmt.
-const KANAL = 'test', STAND = '1.8.5-c85fed9b';
+const KANAL = 'test', STAND = '1.9-2d254fad';
 const PRE = 'notenlabor-' + KANAL + '-', ZEIGER = PRE + 'zeiger';
 const TEILE = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
