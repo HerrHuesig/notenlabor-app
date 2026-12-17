@@ -289,7 +289,7 @@ function migrate(){db.det=null;
  db.classes=db.classes||[];db.keys=db.keys||[];db.mt=db.mt||0;
  db.classes.forEach(c=>{
   if(!c.items){c.items=(c.arbeiten||[]).map(a=>({...a,b:'s',max:0}));delete c.arbeiten}
-  c.wp=c.wp??1;c.mo=c.mo||{};c.a=c.a??6;c.per=c.per||[];c.per.forEach(p=>{p.notes=p.notes||{}});c.zn=c.zn||{};c.en=c.en||{};c.hrs=c.hrs||{};c.gm=c.gm||'h';c.abs=c.abs||{};c.ua=c.ua||{};c.ux=c.ux??6;c.arch=c.arch||[];c.ul=c.ul??30;c.zw=c.zw??6;if(!c.ww||typeof c.ww!=='object')c.ww={h:0,a:0};c.per.forEach(p=>{p.h=p.h||0});c.rel=c.rel||'cls';(c.students||[]).forEach(s=>{s.zu=s.zu||'';s.ab=s.ab||'';(s.notes||[]).forEach(n=>{n.q=n.q||''});if(!s.fd||typeof s.fd!=='object')s.fd={on:false,f:'',n:''};s.v1=s.v1>=1&&s.v1<=6?+s.v1:null;if(!s.vz||typeof s.vz!=='object'||!(s.vz.g>=1&&s.vz.g<=6))s.vz=null;s.vq=s.vq||''});
+  c.wp=c.wp??1;c.mo=c.mo||{};c.a=c.a??6;c.per=c.per||[];c.per.forEach(p=>{p.notes=p.notes||{}});c.zn=c.zn||{};c.en=c.en||{};c.hrs=c.hrs||{};c.gm=c.gm||'h';c.abs=c.abs||{};c.ua=c.ua||{};c.ux=c.ux??6;c.arch=c.arch||[];c.ul=c.ul??30;c.zw=c.zw??6;if(!c.ww||typeof c.ww!=='object')c.ww={h:0,a:0};c.per.forEach(p=>{p.h=p.h||0});c.rel=c.rel||'cls';c.mz=c.mz==='d'?'d':'s';(c.students||[]).forEach(s=>{s.zu=s.zu||'';s.ab=s.ab||'';(s.notes||[]).forEach(n=>{n.q=n.q||''});if(!s.fd||typeof s.fd!=='object')s.fd={on:false,f:'',n:''};s.v1=s.v1>=1&&s.v1<=6?+s.v1:null;if(!s.vz||typeof s.vz!=='object'||!(s.vz.g>=1&&s.vz.g<=6))s.vz=null;s.vq=s.vq||''});
   /* 1.9: Schuljahr der Klasse, Unterricht (g = ganzes Jahr, h1/h2 = epochal), Anteil 1. Halbjahr (0 = nach Umfang), festgelegte Noten 2. Halbjahr und Schuljahr, Ersatzleistungen, Halbjahreswechsel, beendet */
   if(!/^\d{4}\/\d{2}$/.test(c.sj||''))c.sj=sjDef();if(!['g','h1','h2'].includes(c.ep))c.ep='g';c.ah=Math.min(99,Math.max(0,+c.ah||0));c.en2=c.en2||{};c.enJ=c.enJ||{};c.ers=c.ers||{};c.hw=c.hw||'';c.ar=!!c.ar;
   if(c.sch&&!c.keys)c.keys=[{id:'k0',name:'Standard',t:c.sch}];delete c.sch;
@@ -603,7 +603,10 @@ const flN=r=>r.fl?`<span class="flb">${fmt(r.n)}</span><br><small class="flg">${
 const flL=b=>fmt(b.mu)+(b.fl&&b.mu===b.n?`<br><small class="flg">${FL[b.fl]}</small>`:'');
 const seatOn=(c,id)=>{const s=c.students.find(x=>x.id===id);return !!s&&anw(s,ED,ED)};
 function avgW(c,s,b,xw,xv,f,t,k){let sw=xw||0,sg=(xw||0)*(xv||0);c.items.forEach(it=>{if(it.b!==b||(b==='m'&&!inP(it,f,t))||(b==='s'&&k&&!inA(c,it.d,k)))return;const g=gr(c,s,it);if(g!==null){sw+=it.w;sg+=g*it.w}});return sw?sg/sw:null}
-function refOf(c,E){const tp=E.filter(x=>x.v>0).length;return c.rel==='abs'||!E.length?.5:Math.min(.85,Math.max(.15,tp/E.length))}
+/* Plus und Minus für die Rechnung. c.mz 's': jedes Zeichen zählt 1. 'd' (gedämpft): je Schüler und Tag mit n Einträgen zählt der Tag Wurzel(n), verteilt nach Anteil von + und − */
+function pmOf(c,E){if(c.mz!=='d'){const p=E.filter(x=>x.v>0).length;return[p,E.length-p]}
+ const T={};E.forEach(e=>{const k=e.s+'|'+e.d;(T[k]=T[k]||[0,0])[e.v>0?0:1]++});return Object.values(T).reduce((a,[p,m])=>{const w=Math.sqrt(p+m);return[a[0]+p/w,a[1]+m/w]},[0,0])}
+function refOf(c,E){const[tp,tm]=pmOf(c,E);return c.rel==='abs'||!E.length?.5:Math.min(.85,Math.max(.15,tp/(tp+tm)))}
 function noteOf(c,p,m,ref){const sh=(p+c.a*ref)/(p+m+c.a),b=c.b,v=sh>=ref?b-(sh-ref)/(1-ref)*(b-1):b+(ref-sh)/ref*(6-b);return Math.min(6,Math.max(1,v))}
 function absOf(c,s,f,t){let e=0,u=0;const pre=s.id+'|';for(const k in c.abs){if(!k.startsWith(pre))continue;const d=k.slice(pre.length);if((f&&d<f)||d>t)continue;if(c.abs[k]==='u')u++;else e++}
  const ov=parseFloat(c.ua[s.id+'|'+f+'|'+t]);return{e,u:ov>=0?ov:u,u0:u}}
@@ -614,7 +617,7 @@ function setUa(id,v){const c=cls(),k=id+'|'+db.f+'|'+db.to,r=pv(v,0,99);if(r.bad
 function ber(c,s,f,t,X){
  f=f??(db.f||'');t=t??(db.to||'9999');
  const E=c.entries.filter(x=>(!f||x.d>=f)&&x.d<=t),ref=refOf(c,E);
- const e=E.filter(x=>x.s===s.id),p=e.filter(x=>x.v>0).length,m=e.length-p,da=anw(s,f,t),n=!p&&!m&&!da?null:noteOf(c,p,m,ref),fl=p||m?'':!da?'aus':s.zu&&s.zu>=f&&s.zu<=t?'neu':'wenig';
+ const e=E.filter(x=>x.s===s.id),p=e.filter(x=>x.v>0).length,m=e.length-p,da=anw(s,f,t),n=!p&&!m&&!da?null:noteOf(c,...pmOf(c,e),ref),fl=p||m?'':!da?'aus':s.zu&&s.zu>=f&&s.zu<=t?'neu':'wenig';
  const ab=absOf(c,s,f,t),H=hrsOf(c,f,t);let mu0=avgW(c,s,'m',n===null?0:c.wp,n,f,t)??n;
  if(mu0!==null&&ab.u>0&&H>0){const u=Math.min(ab.u,H);mu0=(mu0*(H-u)+(c.ux||6)*u)/H}
  mu0=fApply(c,s,'m',mu0,f,t,X);
@@ -892,7 +895,7 @@ function vDet(c,s){
  const days={};E.forEach(e=>{(days[e.d]=days[e.d]||{p:0,m:0})[e.v>0?'p':'m']++});
  const ks=Object.keys(days).sort(),u=44/Math.max(...ks.map(k=>Math.max(days[k].p,days[k].m))),bw=Math.max(4,Math.min(20,(x1-x0)/(span+1)*.7));
  const ref=refOf(c,c.entries.filter(x=>x.d>=f&&x.d<=t));
- let cp=0,cm=0;const pts=ks.map(k=>{cp+=days[k].p;cm+=days[k].m;return[X(k),12+(noteOf(c,cp,cm,ref)-1)/5*110]});
+ let cp=0,cm=0;const pts=ks.map(k=>{const w=c.mz==='d'?Math.sqrt(days[k].p+days[k].m):1;cp+=days[k].p/w;cm+=days[k].m/w;return[X(k),12+(noteOf(c,cp,cm,ref)-1)/5*110]});
  const sv1=`<svg viewBox="0 0 ${W} 112" style="width:100%"><line x1="${x0}" x2="${x1}" y1="56" y2="56" style="stroke:var(--mu)"/><text x="4" y="30" font-size="14" style="fill:var(--pl)">+</text><text x="4" y="90" font-size="14" style="fill:var(--mi)">−</text>`+
   ks.map(k=>{const d=days[k],x=X(k)-bw/2;return`<rect x="${x}" y="${56-d.p*u}" width="${bw}" height="${d.p*u}" style="fill:var(--pl)"/><rect x="${x}" y="56" width="${bw}" height="${d.m*u}" style="fill:var(--mi)"/>`}).join('')+'</svg>';
  const sv2=`<svg viewBox="0 0 ${W} 150" style="width:100%">`+[1,2,3,4,5,6].map(n=>{const y=12+(n-1)/5*110;return`<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" style="stroke:var(--line)"/><text x="6" y="${y+4}" font-size="12" style="fill:var(--mu)">${n}</text>`}).join('')+
@@ -999,6 +1002,16 @@ function setAh(v){const c=cls();c.ah=Math.min(99,Math.max(0,+v||0));save();rende
 function gmAsk(v){const c=cls(),k=EA||curA(c);if(v===c.gm){GQ=null;return render()}const o=c.gm,A=c.students.map(s=>aus(c,s,k).en);c.gm=v;const B=c.students.map(s=>aus(c,s,k).en);c.gm=o;
  const ch=c.students.map((s,i)=>[s.name,A[i],B[i]]).filter(x=>x[1]!==x[2]);if(!ch.length){c.gm=v;GQ=null;save();render();toast('Umgestellt, keine Endnote ändert sich.');return}GQ={cid:c.id,v,ch};render()}
 function gmOk(){const c=cls();if(!GQ||GQ.cid!==c.id)return;c.gm=GQ.v;const n=GQ.ch.length;GQ=null;save();render();toast(n+(n===1?' Endnote':' Endnoten')+' geändert. Rückgängig ist möglich.')}
+/* Zählweise der Mitarbeit umstellen: erst zeigen, was sich ändert */
+let MQ=null;
+function mzAsk(v){const c=cls();if(!c||!['s','d'].includes(v))return;if(v===(c.mz||'s')){MQ=null;return render()}
+ const o=c.mz,k=abOf(c,liveD()),W=()=>c.students.map(s=>{const r=aus(c,s,k);return[fmt(r.mu),r.en]}),A=W();c.mz=v;const B=W();c.mz=o;
+ const ch=c.students.map((s,i)=>[s.name,A[i],B[i]]).filter(x=>x[1][0]!==x[2][0]||x[1][1]!==x[2][1]);MQ={cid:c.id,v,ch,k};render()}
+function mzOk(){const c=cls();if(!MQ||MQ.cid!==c.id)return;c.mz=MQ.v;MQ=null;save();render();toast('Zählweise umgestellt. Rückgängig ist möglich.')}
+function mzHtml(c){const q=MQ&&MQ.cid===c.id?MQ:null,v=q?q.v:c.mz;
+ return`<div class="r48">Plus und Minus zählen <select class="s48" onchange="mzAsk(this.value)"><option value="s" ${v!=='d'?'selected':''}>Summe (jedes Zeichen gleich)</option><option value="d" ${v==='d'?'selected':''}>gedämpft nach Tagen</option></select></div>
+ <p class="mu">„Gedämpft“: Viele Zeichen an einem Tag zählen weniger als dieselben Zeichen an verschiedenen Tagen (4 an einem Tag zählen wie 2, 9 wie 3). Ein einzelner sehr schlechter oder sehr guter Tag wirft die Note dann nicht so leicht um. Eine Doppelstunde ist ein Tag. Wer keine Einträge hat, bleibt bei der Basisnote. Gespeicherte Zwischennoten und selbst eingetragene Noten ändern sich nicht. Gilt für die Klasse „${esc(c.name)}“.</p>`+
+ (q?`<div class="kq"><b>Noch nicht umgestellt.</b> ${q.ch.length?`Im gewählten Zeitraum (${db.f?fd(db.f):'Anfang'} bis ${db.to&&db.to<'9999'?fd(db.to):'heute'}) ${q.ch.length===1?'ändert sich ein Schüler':'ändern sich '+q.ch.length+' Schüler'}:<div style="overflow-x:auto"><table class="kt"><tr><th>Name</th><th>mündlich</th><th>Endnote ${ABL[q.k]}</th></tr>${q.ch.map(x=>`<tr><td>${esc(x[0])}</td><td>${x[1][0]} → ${x[2][0]}</td><td>${x[1][1]===x[2][1]?x[1][1]??'–':`<b>${x[1][1]??'–'} → ${x[2][1]??'–'}</b>`}</td></tr>`).join('')}</table></div>`:'Im gewählten Zeitraum ändert sich keine angezeigte Note.'}<div class="r48"><button class="k48 pri" onclick="mzOk()">Umstellen</button><button class="k48" onclick="MQ=null;render()">Abbrechen</button></div></div>`:'')}
 function gmHtml(c){const q=GQ&&GQ.cid===c.id?GQ:null,sel=q?q.v:c.gm;
  return`<div class="r48 noprint">Gewichtung der Zwischennoten <select class="s48" onchange="gmAsk(this.value)"><option value="h" ${sel!=='w'?'selected':''}>nach Stunden</option><option value="w" ${sel==='w'?'selected':''}>nach festem Gewicht</option></select></div>`+
  (q?`<div class="kq">Beim Umstellen ändern sich ${q.ch.length} ${q.ch.length===1?'Endnote':'Endnoten'}: ${q.ch.slice(0,12).map(x=>esc(x[0])+' '+(x[1]??'–')+' → '+(x[2]??'–')).join(', ')}${q.ch.length>12?' …':''}<div class="r48"><button class="k48 pri" onclick="gmOk()">Umstellen</button><button class="k48" onclick="GQ=null;render()">Abbrechen</button></div></div>`:'')}
@@ -1205,6 +1218,7 @@ function vSet(){
  <div class="sec"><h3>Erinnerung Zwischennote</h3><div class="row">Hinweis in der Auswertung nach <input type="number" min="0" max="52" step="1" value="${c.zw??6}" onchange="setZw(this.value)"> Wochen ohne neue Zwischennote</div><p class="mu">Gezählt wird ab dem Ende der letzten gespeicherten Zwischennote. 0 schaltet den Hinweis aus. Gilt für die Klasse „${esc(c.name)}“.</p></div>
  <div class="sec"><h3>Mündlich: Berechnung der Mitarbeit</h3>
  <div class="row">Basisnote <input type="number" step="0.5" min="1" max="6" value="${c.b}" onchange="cls().b=+this.value;save()"> <span class="mu">Note ohne Einträge und bei durchschnittlichem Plus-Anteil, meist 3.</span></div>
+ ${mzHtml(c)}
  <div class="row">Vorsicht <input type="number" step="1" min="0" value="${c.a}" onchange="cls().a=+this.value;save()"> <span class="mu">Je höher, desto mehr Einträge braucht ein Schüler, bis sein Plus-Anteil voll zählt. Bei wenigen Einträgen bleibt die Note nahe der Basisnote.</span></div>
  <div class="row">Bezugspunkt <select onchange="cls().rel=this.value;save()"><option value="cls" ${c.rel!=='abs'?'selected':''}>Plus-Anteil der Klasse</option><option value="abs" ${c.rel==='abs'?'selected':''}>50 % Plus</option></select> <span class="mu">Bei welchem Plus-Anteil die Basisnote herauskommt. „Klasse“ gleicht aus, wenn du mehr Minus als Plus notierst.</span></div>
  <div class="row">Gewicht Mitarbeit <input type="number" step="0.5" min="0" value="${c.wp}" onchange="cls().wp=+this.value;save()"> <span class="mu">Wie schwer die Mitarbeit gegenüber mündlichen Einzelnoten zählt (Einzelnoten haben je ihr eigenes Gewicht). 0 ignoriert die Mitarbeit.</span></div>
@@ -1221,12 +1235,12 @@ function vSet(){
  `<div class="row"><button class="b" onclick="backup()">Sicherungskopie herunterladen</button> Sicherungskopie einlesen <input type="file" accept=".json" onchange="imp(this.files[0])"></div>
  <p class="mu">Die Sicherungskopie ist eine Datei mit allen Klassen, Noten, Notizen und Fotos (Dateiendung .json). Sie ersetzt beim Einlesen alle Daten in diesem Browser.</p></div>
  <div class="sec"><h3>Präsentation</h3><div class="row"><label><input type="checkbox" ${db.pdr?'checked':''} onchange="db.pdr=this.checked;save()"> Spannung: Balken wachsen in 2 Sekunden auf ihren Wert</label></div><p class="mu">Gilt beim nächsten Öffnen der Präsentation. Im Präsentationsfenster kannst du es auch unten mit „Spannung: an/aus“ umschalten.</p></div>
- <div class="sec"><h3>Gesamtexport</h3><p class="mu">Alle Klassen mit Plus und Minus, Fehlzeiten, Zwischennoten, mündlich gesamt, schriftlich, Endnote und allen Notizen. Die Excel-Datei hat für jede Klasse einen eigenen Reiter. Die CSV-Datei enthält alles in einer Tabelle.</p><div class="row"><button class="b pri" onclick="xlsxAll()">Gesamtexport aller Klassen (Excel, ein Reiter pro Klasse)</button><button class="b" onclick="csvAll()">Gesamtexport aller Klassen (CSV)</button></div></div><p class="mu">Notenlabor, Version 1.9 (Stand 14.12.2026)${TEST?', Testversion':''}</p>`;
+ <div class="sec"><h3>Gesamtexport</h3><p class="mu">Alle Klassen mit Plus und Minus, Fehlzeiten, Zwischennoten, mündlich gesamt, schriftlich, Endnote und allen Notizen. Die Excel-Datei hat für jede Klasse einen eigenen Reiter. Die CSV-Datei enthält alles in einer Tabelle.</p><div class="row"><button class="b pri" onclick="xlsxAll()">Gesamtexport aller Klassen (Excel, ein Reiter pro Klasse)</button><button class="b" onclick="csvAll()">Gesamtexport aller Klassen (CSV)</button></div></div><p class="mu">Notenlabor, Version 1.9 (Stand 17.12.2026)${TEST?', Testversion':''}</p>`;
  return h;
 }
 function newCls(){const n=prompt('Name der Klasse (z. B. 10a Physik)');if(!n)return;
  const w=parseFloat((prompt('Anteil mündlich an der Gesamtnote in % (der Rest ist schriftlich)','60')||'60').replace(',','.'));
- const c={id:uid(),name:n,students:[],entries:[],items:[],grades:{},mo:{},b:3,k:0.3,wm:Math.min(100,Math.max(0,isNaN(w)?60:w)),wp:1,hrs:{},gm:'h',abs:{},ua:{},ux:6,arch:[],ul:30,per:[],zn:{},en:{},a:6,rel:'cls',zw:6,ww:{h:0,a:0},sj:sjDef(),ep:'g',ah:0,en2:{},enJ:{},ers:{},hw:'',ar:false};db.classes.push(c);db.cur=c.id;EA=null;save();render()}
+ const c={id:uid(),name:n,students:[],entries:[],items:[],grades:{},mo:{},b:3,k:0.3,wm:Math.min(100,Math.max(0,isNaN(w)?60:w)),wp:1,hrs:{},gm:'h',abs:{},ua:{},ux:6,arch:[],ul:30,per:[],zn:{},en:{},a:6,rel:'cls',zw:6,ww:{h:0,a:0},sj:sjDef(),ep:'g',ah:0,en2:{},enJ:{},ers:{},hw:'',ar:false,mz:'s'};db.classes.push(c);db.cur=c.id;EA=null;save();render()}
 function delCls(){if(!confirm('Klasse mit allen Einträgen löschen?'))return;db.classes=db.classes.filter(c=>c.id!==db.cur);db.cur=db.classes[0]?db.classes[0].id:null;save();render()}
 let LP=null;
 const hasData=c=>!!(c.entries.length||c.items.length||c.per.length||c.arch.length||Object.keys(c.abs).length||c.students.some(s=>s.photo||(s.notes||[]).length));
